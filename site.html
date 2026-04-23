@@ -1,0 +1,323 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цифровая безопасность: Практикум</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 40px; padding: 30px 0; }
+        header h1 { font-size: 2.2rem; margin-bottom: 10px; color: var(--primary); }
+        header p { color: var(--text-muted); font-size: 1.1rem; }
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+        }
+        h2 { margin-bottom: 20px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 14px;
+            margin: 8px 0;
+            background: #f1f5f9;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+        .btn-option:hover:not(:disabled) { border-color: var(--primary); }
+        .btn-option.correct { background: #dcfce7; border-color: var(--success); color: #14532d; }
+        .btn-option.wrong { background: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .progress-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .email-sim {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .email-header { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .email-meta { color: var(--text-muted); font-size: 0.9rem; margin: 4px 0; font-family: system-ui, sans-serif; }
+        .email-body { white-space: pre-wrap; font-size: 0.95rem; }
+        .feedback { padding: 12px; border-radius: 8px; margin-top: 15px; display: none; }
+        .feedback.show { display: block; animation: fadeIn 0.3s ease; }
+        .feedback.success { background: #dcfce7; color: #14532d; border-left: 4px solid var(--success); }
+        .feedback.error { background: #fee2e2; color: #7f1d1d; border-left: 4px solid var(--danger); }
+        .hidden { display: none; }
+        .result-box { text-align: center; padding: 20px; }
+        .result-score { font-size: 2.5rem; font-weight: bold; color: var(--primary); margin: 10px 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.8rem; }
+            .card { padding: 18px; }
+            .btn { padding: 10px 16px; width: 100%; }
+            #sim-actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Цифровая безопасность: Практикум</h1>
+            <p>Проверьте знания и научитесь распознавать реальные угрозы</p>
+        </header>
+
+        <!-- ВИКТОРИНА -->
+        <section id="quiz-section" class="card">
+            <h2>📝 Тест на знания</h2>
+            <div id="quiz-progress" class="progress-bar"><div class="progress-fill" id="quiz-progress-fill"></div></div>
+            <div id="quiz-container">
+                <p id="quiz-question" style="font-size: 1.1rem; margin-bottom: 15px;"></p>
+                <div id="quiz-options"></div>
+            </div>
+            <div id="quiz-result" class="result-box hidden">
+                <div class="result-score" id="quiz-score"></div>
+                <p id="quiz-feedback"></p>
+                <button class="btn btn-primary" onclick="resetQuiz()">Пройти заново</button>
+            </div>
+        </section>
+
+        <!-- СИМУЛЯТОР -->
+        <section id="sim-section" class="card">
+            <h2>📧 Симулятор: Определи фишинг</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">Изучите письмо и выберите: безопасное или фишинговое?</p>
+            <div id="sim-container">
+                <div class="email-sim">
+                    <div class="email-header">
+                        <div class="email-meta">От: <span id="sim-from"></span></div>
+                        <div class="email-meta">Тема: <span id="sim-subject"></span></div>
+                    </div>
+                    <div class="email-body" id="sim-body"></div>
+                </div>
+                <div id="sim-actions" style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-primary sim-choice-btn" onclick="checkSim('safe')">✅ Безопасно</button>
+                    <button class="btn btn-primary sim-choice-btn" onclick="checkSim('phish')" style="background: var(--danger);">⚠️ Фишинг</button>
+                </div>
+                <div id="sim-feedback" class="feedback"></div>
+                <button id="sim-next" class="btn btn-primary hidden" onclick="nextSim()">Следующее письмо →</button>
+            </div>
+            <div id="sim-result" class="result-box hidden">
+                <div class="result-score" id="sim-score"></div>
+                <p id="sim-feedback-text"></p>
+                <button class="btn btn-primary" onclick="resetSim()">Начать заново</button>
+            </div>
+        </section>
+
+        <footer style="text-align: center; color: var(--text-muted); margin-top: 40px; font-size: 0.9rem; padding-bottom: 30px;">
+            <p>Проект по цифровой безопасности | Группа [Ваша группа] | 2026</p>
+            <p>Источики: Роскомнадзор, Kaspersky Daily, CERT-GIB</p>
+        </footer>
+    </div>
+
+    <script>
+        /* ===== ДАННЫЕ И ЛОГИКА ВИКТОРИНЫ ===== */
+        const quizData = [
+            {
+                q: "Что делать, если пришло письмо с просьбой срочно сменить пароль?",
+                opts: ["Перейти по ссылке и сменить пароль", "Проверить адрес отправителя и зайти на сайт вручную", "Переслать письмо в поддержку"],
+                ans: 1
+            },
+            {
+                q: "Какой пароль считается надёжным?",
+                opts: ["123456", "MyName2000", "Kj$9mP#qL2!vR"],
+                ans: 2
+            },
+            {
+                q: "Зачем нужна двухфакторная аутентификация (2FA)?",
+                opts: ["Для ускорения входа", "Для дополнительной проверки личности", "Для блокировки аккаунта"],
+                ans: 1
+            },
+            {
+                q: "Что безопаснее: публичный Wi-Fi без пароля или мобильный интернет?",
+                opts: ["Публичный Wi-Fi", "Мобильный интернет", "Одинаково"],
+                ans: 1
+            }
+        ];
+
+        let quizCurrent = 0, quizScore = 0;
+
+        function loadQuiz() {
+            if (quizCurrent >= quizData.length) { showQuizResult(); return; }
+            const data = quizData[quizCurrent];
+            document.getElementById('quiz-question').textContent = `Вопрос ${quizCurrent + 1}/${quizData.length}: ${data.q}`;
+            document.getElementById('quiz-progress-fill').style.width = `${(quizCurrent / quizData.length) * 100}%`;
+            
+            const optsContainer = document.getElementById('quiz-options');
+            optsContainer.innerHTML = '';
+            data.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-option';
+                btn.textContent = opt;
+                btn.onclick = () => handleQuizAnswer(i, btn);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selected, btn) {
+            const correct = quizData[quizCurrent].ans;
+            const allBtns = document.querySelectorAll('#quiz-options .btn-option');
+            allBtns.forEach(b => b.disabled = true);
+            
+            if (selected === correct) { btn.classList.add('correct'); quizScore++; }
+            else { btn.classList.add('wrong'); allBtns[correct].classList.add('correct'); }
+
+            setTimeout(() => { quizCurrent++; loadQuiz(); }, 1200);
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('quiz-progress').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('quiz-score').textContent = `${quizScore}/${quizData.length}`;
+            
+            let msg = quizScore === quizData.length ? 'Отлично! Вы отлично разбираетесь в цифровой безопасности. 🛡️' :
+                      quizScore >= quizData.length / 2 ? 'Хороший результат, но есть над чем поработать. 📚' :
+                      'Рекомендуем перечитать памятку и пройти тест снова. ⚠️';
+            document.getElementById('quiz-feedback').textContent = msg;
+        }
+
+        function resetQuiz() {
+            quizCurrent = 0; quizScore = 0;
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('quiz-progress').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            loadQuiz();
+        }
+
+        /* ===== ДАННЫЕ И ЛОГИКА СИМУЛЯТОРА ===== */
+        const simData = [
+            {
+                from: "support@bank-of-secure.com",
+                subject: "Срочно: подтвердите данные карты",
+                body: "Здравствуйте!\nВаша карта заблокирована из-за подозрительной активности. Для разблокировки перейдите по ссылке и введите CVV-код.\n🔗 bank-secure-verify.ru/confirm",
+                isPhish: true,
+                hint: "Подозрительный домен, требование CVV-кода, искусственная срочность."
+            },
+            {
+                from: "noreply@google.com",
+                subject: "Вход в аккаунт Google с нового устройства",
+                body: "Вы выполнили вход в аккаунт Google на Windows.\nЕсли это были вы — просто проигнорируйте письмо.\nЕсли нет — проверьте активность в настройках безопасности.",
+                isPhish: false,
+                hint: "Официальный отправитель, нет ссылок, чёткие инструкции без давления."
+            },
+            {
+                from: "admin@your-company.ru",
+                subject: "Обновление политики конфиденциальности",
+                body: "Коллеги, с 10 апреля вступает в силу новая политика.\nОзнакомиться: docs.your-company.ru/policy\nС уважением, IT-отдел.",
+                isPhish: false,
+                hint: "Корпоративный домен, внутренняя ссылка, стандартное уведомление."
+            },
+            {
+                from: "apple-support@apple-id-verify.com",
+                subject: "Ваш Apple ID будет удалён через 24 часа",
+                body: "Мы не можем подтвердить ваши данные.\nНажмите здесь, чтобы сохранить аккаунт: apple-verify-secure.net/login\nКоманда Apple",
+                isPhish: true,
+                hint: "Поддельный домен, угроза удаления, ссылка не ведёт на apple.com"
+            }
+        ];
+
+        let simCurrent = 0, simScore = 0;
+
+        function loadSim() {
+            if (simCurrent >= simData.length) { showSimResult(); return; }
+            const email = simData[simCurrent];
+            document.getElementById('sim-from').textContent = email.from;
+            document.getElementById('sim-subject').textContent = email.subject;
+            document.getElementById('sim-body').textContent = email.body;
+            document.getElementById('sim-feedback').classList.remove('show');
+            document.getElementById('sim-next').classList.add('hidden');
+            document.querySelectorAll('.sim-choice-btn').forEach(b => b.disabled = false);
+        }
+
+        function checkSim(choice) {
+            const email = simData[simCurrent];
+            const isCorrect = (choice === 'safe' && !email.isPhish) || (choice === 'phish' && email.isPhish);
+            const fb = document.getElementById('sim-feedback');
+            
+            if (isCorrect) {
+                simScore++;
+                fb.className = 'feedback success show';
+                fb.innerHTML = `<strong>✅ Верно!</strong> ${email.hint}`;
+            } else {
+                fb.className = 'feedback error show';
+                fb.innerHTML = `<strong>❌ Неверно.</strong> ${email.isPhish ? 'Это был фишинг. ' : 'Это безопасное письмо. '}${email.hint}`;
+            }
+
+            document.querySelectorAll('.sim-choice-btn').forEach(b => b.disabled = true);
+            document.getElementById('sim-next').classList.remove('hidden');
+        }
+
+        function nextSim() { simCurrent++; loadSim(); }
+
+        function showSimResult() {
+            document.getElementById('sim-container').classList.add('hidden');
+            document.getElementById('sim-result').classList.remove('hidden');
+            document.getElementById('sim-score').textContent = `${simScore}/${simData.length}`;
+            
+            let msg = simScore === simData.length ? 'Идеально! Вы отлично распознаёте угрозы. 🎯' :
+                      simScore >= simData.length / 2 ? 'Неплохо, но обращайте внимание на домены и срочность. 🔍' :
+                      'Фишинг опасен. Запомните: официальные сервисы не просят пароли и CVV по email. 🛑';
+            document.getElementById('sim-feedback-text').textContent = msg;
+        }
+
+        function resetSim() {
+            simCurrent = 0; simScore = 0;
+            document.getElementById('sim-container').classList.remove('hidden');
+            document.getElementById('sim-result').classList.add('hidden');
+            loadSim();
+        }
+
+        // Инициализация при загрузке
+        loadQuiz();
+        loadSim();
+    </script>
+</body>
+</html>
